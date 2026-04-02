@@ -17,7 +17,6 @@
             padding: 15px 5px; font-size: 1.6rem; border: 2px solid #ddd; 
             border-radius: 10px; background: #fff; cursor: pointer; font-weight: bold;
         }
-        /* Color coding for the range */
         .akhar-btn.limit { background: var(--primary); color: white; border-color: var(--primary); }
         .akhar-btn.in-range { background: var(--selection); color: white; border-color: var(--selection); }
 
@@ -87,11 +86,10 @@
     }
 
     function highlight() {
-        // Clear all
         document.querySelectorAll('.akhar-btn').forEach(b => b.className = 'akhar-btn');
-        
         if (firstPick !== null && secondPick === null) {
             document.getElementById('btn-' + firstPick).classList.add('limit');
+            finalRange = [alpha[firstPick]]; 
         } else if (firstPick !== null && secondPick !== null) {
             let start = Math.min(firstPick, secondPick);
             let end = Math.max(firstPick, secondPick);
@@ -106,22 +104,39 @@
     }
 
     function resetSelection() {
-        firstPick = null;
-        secondPick = null;
-        finalRange = [];
+        firstPick = null; secondPick = null; finalRange = [];
         document.querySelectorAll('.akhar-btn').forEach(b => b.className = 'akhar-btn');
     }
 
     function startGame() {
-        if (finalRange.length === 0) {
-            // If nothing selected, assume Full Penti
-            finalRange = [...alpha];
-        }
+        let baseRange = finalRange.length > 0 ? [...finalRange] : [...alpha];
+        
+        // Only prevent repeats if we have more than one letter selected
+        if (baseRange.length > 1) {
+            // Triple the list
+            let tripleList = [...baseRange, ...baseRange, ...baseRange];
 
-        // Fisher-Yates Shuffle
-        for (let i = finalRange.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [finalRange[i], finalRange[j]] = [finalRange[j], finalRange[i]];
+            // Initial Shuffle
+            for (let i = tripleList.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [tripleList[i], tripleList[j]] = [tripleList[j], tripleList[i]];
+            }
+
+            // Anti-Repeat Check: Loop through and swap if neighbors are the same
+            for (let i = 0; i < tripleList.length - 1; i++) {
+                if (tripleList[i] === tripleList[i + 1]) {
+                    // Look for a different letter further down to swap with
+                    for (let j = i + 2; j < tripleList.length; j++) {
+                        if (tripleList[j] !== tripleList[i]) {
+                            [tripleList[i + 1], tripleList[j]] = [tripleList[j], tripleList[i + 1]];
+                            break;
+                        }
+                    }
+                }
+            }
+            finalRange = tripleList;
+        } else {
+            finalRange = [...baseRange, ...baseRange, ...baseRange];
         }
 
         currentIndex = 0;
@@ -135,10 +150,11 @@
             currentIndex++;
             updateDisplay();
         } else {
-            document.getElementById('display-box').innerText = "Done!";
-            document.getElementById('display-box').style.color = "green";
-            document.getElementById('display-box').style.fontSize = "5rem";
-            document.getElementById('status-msg').innerText = "Finished!";
+            const box = document.getElementById('display-box');
+            box.innerText = "Done!";
+            box.style.color = "green";
+            box.style.fontSize = "5rem";
+            document.getElementById('status-msg').innerText = "Excellent Practice!";
             document.getElementById('nextBtn').style.display = 'none';
         }
     }
