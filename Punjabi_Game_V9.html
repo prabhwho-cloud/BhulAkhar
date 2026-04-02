@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pa">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Punjabi Bhulaven Akhar</title>
+    <style>
+        :root { --primary: #27ae60; --accent: #d35400; --selection: #3498db; --bg: #f7f9fc; }
+        body { font-family: -apple-system, sans-serif; text-align: center; background: var(--bg); margin: 0; padding: 15px; }
+        .container { background: white; padding: 20px; border-radius: 25px; max-width: 500px; margin: auto; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        
+        #setup-view, #game-view { display: none; }
+        #setup-view { display: block; }
+
+        .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 20px 0; }
+        .akhar-btn { 
+            padding: 15px 5px; font-size: 1.6rem; border: 2px solid #ddd; 
+            border-radius: 10px; background: #fff; cursor: pointer; font-weight: bold;
+        }
+        /* Color coding for the range */
+        .akhar-btn.limit { background: var(--primary); color: white; border-color: var(--primary); }
+        .akhar-btn.in-range { background: var(--selection); color: white; border-color: var(--selection); }
+
+        #display-box { 
+            height: 250px; display: flex; align-items: center; justify-content: center; 
+            font-size: 10rem; color: var(--accent); font-weight: bold; 
+            margin: 20px 0; background: #fffdf0; border: 4px dashed #f39c12; border-radius: 20px; 
+        }
+        .main-btn { 
+            background: var(--primary); color: white; border: none; 
+            padding: 20px; font-size: 1.6rem; border-radius: 15px; 
+            width: 100%; font-weight: bold; cursor: pointer;
+        }
+        #status-msg { font-weight: bold; color: #555; margin-bottom: 10px; min-height: 1.2em; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="setup-view">
+        <h2 style="color:var(--accent)">Select Range</h2>
+        <p id="instruction-text">Tap the <b>Start</b> letter, then the <b>End</b> letter.</p>
+        
+        <div class="grid" id="akharGrid"></div>
+        
+        <button class="main-btn" onclick="startGame()">START GAME</button>
+        <button style="margin-top:15px; background:none; border:none; color:red; text-decoration:underline;" onclick="resetSelection()">Clear Selection</button>
+    </div>
+
+    <div id="game-view">
+        <div id="status-msg"></div>
+        <div id="display-box">?</div>
+        <button id="nextBtn" class="main-btn" onclick="nextLetter()">NEXT LETTER</button>
+        <button style="margin-top:20px; background:none; border:none; color:blue; text-decoration:underline;" onclick="location.reload()">Back to Settings</button>
+    </div>
+</div>
+
+<script>
+    const alpha = ['ੳ','ਅ','ੲ','ਸ','ਹ','ਕ','ਖ','ਗ','ਘ','ਙ','ਚ','ਛ','ਜ','ਝ','ਞ','ਟ','ਠ','ਡ','ਢ','ਣ','ਤ','ਥ','ਦ','ਧ','ਨ','ਪ','ਫ','ਬ','ਭ','ਮ','ਯ','ਰ','ਲ','ਵ','ੜ'];
+    let firstPick = null;
+    let secondPick = null;
+    let finalRange = [];
+    let currentIndex = 0;
+
+    const grid = document.getElementById('akharGrid');
+    alpha.forEach((char, index) => {
+        const btn = document.createElement('button');
+        btn.innerText = char;
+        btn.className = 'akhar-btn';
+        btn.id = 'btn-' + index;
+        btn.onclick = () => handleTap(index);
+        grid.appendChild(btn);
+    });
+
+    function handleTap(index) {
+        if (firstPick === null) {
+            firstPick = index;
+            highlight();
+        } else if (secondPick === null) {
+            secondPick = index;
+            highlight();
+        } else {
+            resetSelection();
+            firstPick = index;
+            highlight();
+        }
+    }
+
+    function highlight() {
+        // Clear all
+        document.querySelectorAll('.akhar-btn').forEach(b => b.className = 'akhar-btn');
+        
+        if (firstPick !== null && secondPick === null) {
+            document.getElementById('btn-' + firstPick).classList.add('limit');
+        } else if (firstPick !== null && secondPick !== null) {
+            let start = Math.min(firstPick, secondPick);
+            let end = Math.max(firstPick, secondPick);
+            finalRange = [];
+            for (let i = start; i <= end; i++) {
+                const btn = document.getElementById('btn-' + i);
+                if (i === start || i === end) btn.classList.add('limit');
+                else btn.classList.add('in-range');
+                finalRange.push(alpha[i]);
+            }
+        }
+    }
+
+    function resetSelection() {
+        firstPick = null;
+        secondPick = null;
+        finalRange = [];
+        document.querySelectorAll('.akhar-btn').forEach(b => b.className = 'akhar-btn');
+    }
+
+    function startGame() {
+        if (finalRange.length === 0) {
+            // If nothing selected, assume Full Penti
+            finalRange = [...alpha];
+        }
+
+        // Fisher-Yates Shuffle
+        for (let i = finalRange.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [finalRange[i], finalRange[j]] = [finalRange[j], finalRange[i]];
+        }
+
+        currentIndex = 0;
+        document.getElementById('setup-view').style.display = 'none';
+        document.getElementById('game-view').style.display = 'block';
+        updateDisplay();
+    }
+
+    function nextLetter() {
+        if (currentIndex < finalRange.length - 1) {
+            currentIndex++;
+            updateDisplay();
+        } else {
+            document.getElementById('display-box').innerText = "Done!";
+            document.getElementById('display-box').style.color = "green";
+            document.getElementById('display-box').style.fontSize = "5rem";
+            document.getElementById('status-msg').innerText = "Finished!";
+            document.getElementById('nextBtn').style.display = 'none';
+        }
+    }
+
+    function updateDisplay() {
+        const box = document.getElementById('display-box');
+        box.innerText = finalRange[currentIndex];
+        box.style.fontSize = "10rem";
+        box.style.color = "#d35400";
+        document.getElementById('status-msg').innerText = "Letter " + (currentIndex + 1) + " of " + finalRange.length;
+    }
+</script>
+
+</body>
+</html>
